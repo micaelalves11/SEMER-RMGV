@@ -1,13 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1a3a6e"/><stop offset="1" stop-color="#0d2040"/></linearGradient>
-    <path id="s" d="M352 112C320 56 164 54 164 156C164 252 352 224 352 336C352 432 188 432 150 376" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  </defs>
-  <rect width="512" height="512" rx="112" fill="url(#g)"/>
-  <rect x="72" y="310" width="108" height="148" rx="20" fill="#4285f4"/>
-  <rect x="202" y="120" width="108" height="338" rx="20" fill="#34a853"/>
-  <rect x="332" y="190" width="108" height="268" rx="20" fill="#fbbc04"/>
-  <!-- corte nas barras para o S entrar -->
-  <use href="#s" stroke="#0d2040" stroke-width="76"/>
-  <use href="#s" stroke="#ffffff" stroke-width="57"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1a3a6e"/><stop offset="1" stop-color="#0d2040"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#g)"/><g transform="translate(0 -14)"><g transform="translate(66.0 235) scale(0.07971470526536606)" fill="#fff"><path d="M691 20C1060 20 1280 -149 1280 -432C1280 -670 1113 -814 825 -877L696 -907C563 -937 476 -981 476 -1073C476 -1156 549 -1217 690 -1217C832 -1217 911 -1154 921 -1046H1260C1256 -1322 1036 -1510 691 -1510C353 -1510 111 -1325 111 -1049C111 -825 267 -696 524 -637L682 -600C845 -563 923 -518 923 -433C923 -338 833 -273 687 -273C526 -273 419 -347 411 -492H72C78 -148 318 20 691 20Z M2119 20C2524 20 2751 -260 2778 -526H2421C2396 -381 2286 -290 2126 -290C1912 -290 1775 -445 1775 -744C1775 -1033 1909 -1200 2128 -1200C2288 -1200 2397 -1109 2420 -964H2777C2736 -1311 2473 -1510 2119 -1510C1722 -1510 1414 -1236 1414 -744C1414 -255 1716 20 2119 20Z M2951 0H3305V-642C3305 -753 3296 -987 3292 -1183C3343 -973 3404 -752 3439 -642L3654 0H3949L4161 -642C4197 -756 4260 -987 4309 -1200C4305 -999 4296 -755 4296 -642V0H4651V-1490H4100L3913 -910C3883 -808 3837 -594 3803 -416C3768 -594 3722 -808 3691 -910L3501 -1490H2951Z"/></g><rect x="72" y="340" width="112" height="90" rx="20" fill="#4285f4"/><rect x="200" y="290" width="112" height="140" rx="20" fill="#34a853"/><rect x="328" y="250" width="112" height="180" rx="20" fill="#fbbc04"/></g></svg>
