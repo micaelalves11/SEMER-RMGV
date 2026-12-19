@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SEMER RMGV – Censo Musical</title>
+<meta name="description" content="Sistema Estatístico de Músicos em Ensaios Regionais – Censo Musical RMGV.">
+<meta name="theme-color" content="#0d2040">
+<script>
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem("tema"); } catch (e) {}
+    if (!t) t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", t);
+  })();
+</script>
+<style>
+:root{
+  --bg:#f6f8fb; --card:#ffffff; --text:#1b2733; --muted:#5f6f80; --line:#e3e8ef; --title:#0d2040;
+  --alert:#d93025; --alert-bg:#fdeceb; --alert-line:#f3c0bc; --alert-text:#7a1f1b;
+  --info:#b87500; --info-bg:#fff6e0; --info-line:#f0d795; --info-text:#5b4300;
+  --whats:#178a46; --forms:#673ab7; --drive:#1a73e8; --pdf:#d93025; --sheets:#1e8e3e; --meet:#00832d; --help:#0d2040;
+  --overlay:rgba(13,32,64,.35); --shadow:0 10px 30px rgba(13,32,64,.18);
+}
+[data-theme="dark"]{
+  --bg:#0e1520; --card:#162130; --text:#e8eef5; --muted:#9db0c4; --line:#263548; --title:#dce8f7;
+  --alert:#ff8a80; --alert-bg:#2a1618; --alert-line:#6b2a2a; --alert-text:#f5c9c6;
+  --info:#ffd166; --info-bg:#2a2312; --info-line:#6b5520; --info-text:#f3dfa6;
+  --help:#2d4a7a; --overlay:rgba(0,0,0,.55); --shadow:0 10px 30px rgba(0,0,0,.55);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{text-align:center;margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.55;transition:background .2s,color .2s}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px 48px}
+
+/* Barra superior */
+.bar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar-in{max-width:640px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.marca{font-weight:800;letter-spacing:.04em;color:var(--title);font-size:1rem}
+.acoes{display:flex;gap:8px}
+.icone{position:relative;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.icone svg{width:22px;height:22px;fill:currentColor}
+.icone:focus-visible,.btn:focus-visible,.fechar:focus-visible,.toast button:focus-visible{outline:3px solid #f5a623;outline-offset:2px}
+.sol{display:none}
+[data-theme="dark"] .sol{display:block}
+[data-theme="dark"] .lua{display:none}
+
+/* Sininho */
+.sino.novo{border-color:var(--alert);color:var(--alert);animation:balanca 2.4s ease-in-out infinite}
+.sino.novo::after{content:"";position:absolute;inset:-1px;border-radius:50%;border:2px solid var(--alert);animation:onda 1.6s ease-out infinite}
+.selo{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--alert);color:#fff;font-size:.75rem;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg)}
+[data-theme="dark"] .selo{color:#1b0b0a}
+.sino:not(.novo) .selo{display:none}
+@keyframes onda{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.7);opacity:0}}
+@keyframes balanca{0%,60%,100%{transform:rotate(0)}10%{transform:rotate(14deg)}20%{transform:rotate(-12deg)}30%{transform:rotate(9deg)}40%{transform:rotate(-6deg)}50%{transform:rotate(3deg)}}
+
+/* Avisos que aparecem ao abrir */
+.toasts{position:fixed;z-index:40;top:68px;left:50%;transform:translateX(-50%);width:min(420px,calc(100vw - 24px));display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.toast{pointer-events:auto;display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--alert);border-radius:14px;padding:12px 12px 12px 14px;box-shadow:var(--shadow);animation:entra .45s cubic-bezier(.2,.9,.3,1.2) both;cursor:pointer}
+.toast.info{border-left-color:var(--info)}
+.toast .ic{font-size:1.4rem;line-height:1.2}
+.toast .tx{flex:1;min-width:0}
+.toast strong{display:block;font-size:.95rem;color:var(--title)}
+.toast span.d{display:block;font-size:.88rem;color:var(--muted)}
+.toast button{border:0;background:transparent;color:var(--muted);font-size:1.3rem;line-height:1;cursor:pointer;padding:4px 8px;border-radius:8px}
+.toast.saindo{animation:sai .3s ease-in both}
+@keyframes entra{from{opacity:0;transform:translateY(-18px)}to{opacity:1;transform:none}}
+@keyframes sai{to{opacity:0;transform:translateY(-14px)}}
+
+/* Painel de notificações */
+.fundo{position:fixed;inset:0;z-index:50;background:var(--overlay);opacity:0;pointer-events:none;transition:opacity .2s}
+.fundo.on{opacity:1;pointer-events:auto}
+.painel{position:fixed;z-index:60;top:64px;right:max(12px,calc((100vw - 640px)/2 + 16px));width:min(400px,calc(100vw - 24px));max-height:calc(100vh - 80px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px;opacity:0;transform:translateY(-10px) scale(.98);pointer-events:none;transition:opacity .2s,transform .2s}
+.painel.on{opacity:1;transform:none;pointer-events:auto}
+.painel-topo{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.painel-topo h2{margin:0;font-size:1.05rem;color:var(--title)}
+.fechar{border:0;background:transparent;color:var(--muted);font-size:1.6rem;line-height:1;cursor:pointer;padding:4px 10px;border-radius:10px}
+.notif{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:14px;margin-top:8px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--text)}
+.notif .ni{flex:none;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--nc);background:color-mix(in srgb,var(--nc) 13%,transparent)}
+.notif .ni .li{width:20px;height:20px}
+.notif .nb{min-width:0}
+.notif h3{margin:0 0 2px;font-size:.98rem;color:var(--title)}
+.notif p{margin:0 0 8px;font-size:.9rem;color:var(--muted)}
+.notif .nl{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:.92rem;color:var(--nc);text-decoration:none;padding:4px 0}
+.notif .nl .ico{width:16px;height:16px;fill:currentColor}
+[data-theme="dark"] .notif{--nc2:1}
+[data-theme="dark"] .notif .nl,[data-theme="dark"] .notif .ni{filter:brightness(1.6)}
+.notif .nl:hover{text-decoration:underline}
+.notif .nl:focus-visible{outline:3px solid #f5a623;outline-offset:2px;border-radius:4px}
+
+/* Conteúdo */
+.hero{padding:20px 0 4px;text-align:center}
+.banner{background:#fff;border-radius:16px;padding:6px;border:1px solid var(--line)}
+.banner img{display:block;width:100%;height:auto;border-radius:12px}
+h1{margin:20px 0 4px;font-size:1.3rem;line-height:1.3;color:var(--title)}
+.lead-text{margin:0;color:var(--muted);font-size:.95rem}
+.secao{margin-top:26px}
+.secao h2{margin:0 0 4px;font-size:1.08rem;color:var(--title)}
+.secao p{margin:0 0 14px;color:var(--muted);font-size:.94rem}
+.secao.centro{text-align:left}
+.grid{display:grid;gap:10px}
+@media (min-width:520px){.grid.dois{grid-template-columns:1fr 1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+
+/* Botões */
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:46px;padding:8px 16px;border-radius:10px;color:#fff;text-decoration:none;font-weight:700;font-size:.96rem;text-align:center;border:0;transition:transform .12s,filter .12s}
+.btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.btn:active{transform:none}
+.btn .txt{display:flex;flex-direction:column;align-items:center}
+.btn .sub{font-weight:400;font-size:.78rem;opacity:.92}
+.ico{width:20px;height:20px;fill:currentColor;flex:none}
+.btn.pequeno{width:auto;min-height:44px;padding:8px 22px;font-size:.98rem;display:inline-flex}
+.whats{background:var(--whats)}.forms{background:var(--forms)}.drive{background:var(--drive)}.pdf{background:var(--pdf)}.sheets{background:var(--sheets)}.meet{background:var(--meet)}.help{background:var(--help)}
+.btn{border:0;cursor:pointer;font-family:inherit}
+.modal{position:fixed;z-index:60;left:50%;top:50%;width:min(420px,calc(100vw - 24px));max-height:calc(100vh - 40px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px;opacity:0;transform:translate(-50%,-46%) scale(.97);pointer-events:none;transition:opacity .2s,transform .2s}
+.modal.on{opacity:1;transform:translate(-50%,-50%);pointer-events:auto}
+.linha{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 10px 10px 14px;margin-top:10px}
+.linha .nome{font-weight:600;color:var(--title)}
+.btn.mini{width:auto;min-height:38px;padding:6px 14px;font-size:.9rem;flex:none}
+/* Central de suporte */
+.voltar{display:flex;width:fit-content;margin-right:auto;align-items:center;gap:6px;margin-top:16px;padding:8px 14px 8px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--title);text-decoration:none;font-weight:600;font-size:.92rem}
+.voltar:focus-visible{outline:3px solid #f5a623;outline-offset:2px}
+.sup-topo{text-align:center;padding:14px 0 4px}
+.sup-ic{width:56px;height:56px;margin:0 0 10px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
+.faq{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--ac,var(--title));border-radius:16px;margin-top:12px;overflow:hidden;text-align:left}
+.q{width:100%;display:grid;grid-template-columns:44px 1fr;column-gap:12px;align-items:center;padding:16px 14px;background:transparent;border:0;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.q:focus-visible{outline:3px solid #f5a623;outline-offset:-3px}
+.qi{flex:none;width:42px;height:42px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center}
+.qt{flex:1;min-width:0}
+.qt strong{display:block;font-size:.98rem;line-height:1.3;color:var(--title)}
+.qt small{display:block;color:var(--muted);font-size:.84rem;margin-top:2px}
+.qv{grid-column:2;justify-self:start;margin-top:10px;display:inline-flex;flex-direction:row;align-items:center;gap:2px;padding:5px 8px 5px 14px;border-radius:999px;background:color-mix(in srgb,var(--ac,var(--drive)) 12%,transparent);color:var(--ac,var(--drive));font-size:.84rem;font-weight:700}
+
+.chev{width:22px;height:22px;fill:currentColor;transition:transform .2s}
+.q[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.resp{padding:2px 16px 18px;border-top:1px solid var(--line)}
+.resp[hidden]{display:none}
+.resp h4{margin:18px 0 4px;text-align:left;font-size:.98rem;color:var(--title)}
+.resp p{margin:4px 0 0;font-size:.93rem;color:var(--text)}
+.passos{list-style:none;counter-reset:p;margin:10px 0 0;padding:0}
+.passos>li{counter-increment:p;position:relative;padding:0 0 18px 42px;text-align:left}
+.passos>li::before{content:counter(p);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--title);color:var(--bg);font-weight:700;font-size:.9rem;display:flex;align-items:center;justify-content:center}
+.passos>li:not(:last-child)::after{content:"";position:absolute;left:14px;top:34px;bottom:4px;width:2px;background:var(--line)}
+.passos .pt strong{display:block;font-size:.97rem;color:var(--title);line-height:1.8}
+.passos img{display:block;width:100%;max-width:340px;margin-top:10px;border-radius:12px;border:1px solid var(--line)}
+.ok{margin-top:4px;padding:12px 14px;border-radius:12px;background:var(--info-bg);border:1px solid var(--info-line);color:var(--info-text);font-size:.93rem}
+.ajuda{margin-top:24px;text-align:center}
+.ajuda h2{margin:0 0 4px;font-size:1.05rem;color:var(--title)}
+.ajuda p{margin:0 0 12px;color:var(--muted);font-size:.94rem}
+.li{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+[data-theme="dark"] .qi,[data-theme="dark"] .qv{filter:brightness(1.7) saturate(1.1)}
+.qi{color:var(--ac,var(--title));background:color-mix(in srgb,var(--ac,var(--title)) 13%,transparent)}
+.sup-ic{color:var(--title)}
+.sup-ic .li{width:30px;height:30px}
+.ok{display:flex;align-items:center;gap:10px}
+.ok .ck{color:var(--info);width:22px;height:22px}
+footer{margin-top:36px;text-align:center;font-size:.85rem;color:var(--muted)}
+
+
+/* Seções em destaque */
+.secao{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--ac);border-radius:16px;padding:22px 18px 20px;margin-top:16px;text-align:center}
+.secao h2{margin:0 0 6px;font-size:1.1rem;color:var(--title)}
+.secao p{margin:0 0 16px;color:var(--muted);font-size:.94rem}
+.secao>.btn{max-width:340px;margin:0 auto}
+.badge{width:52px;height:52px;margin:0 auto 12px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--ac);background:color-mix(in srgb,var(--ac) 14%,transparent)}
+.badge .li{width:26px;height:26px;stroke-width:1.8}
+.hero{padding:26px 0 2px}
+.hero h1{margin:0 0 6px}
+.lead-text{margin:0 0 6px}
+.linha .nome{flex:1;text-align:center}
+.sup-ic .li{width:30px;height:30px}
+
+/* Aparecer rolando para baixo */
+.rv{opacity:0;clip-path:inset(0 0 98% 0);transform:translateY(10px);transition:opacity .7s ease,clip-path .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
+.rv.vis{opacity:1;clip-path:inset(-14px -14px -14px -14px);transform:none}
+.rvb{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .8s cubic-bezier(.2,.7,.2,1)}
+.rvb.vis{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  .rv,.rvb{opacity:1;clip-path:none;transform:none;transition:none}
+  .sino.novo,.sino.novo::after,.toast{animation:none}
+  .painel,.fundo,.modal{transition:none}
+}
+</style>
+<link rel="icon" type="image/svg+xml" href="icones/icone.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="icones/favicon-32.png">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d2040">
+</head>
+<body>
+
+<header class="bar">
+  <div class="bar-in">
+    <span class="marca">SEMER RMGV</span>
+    <div class="acoes">
+      <button class="icone sino novo" id="sino" type="button" aria-label="Abrir notificações (2 novas)" aria-haspopup="dialog" aria-controls="painel">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6v-5c0-3.07-1.63-5.64-4.5-6.32V4a2.5 2.5 0 0 0-5 0v.68C6.64 5.36 5 7.92 5 11v5l-2 2v1h18v-1l-2-2z"/></svg>
+        <span class="selo" id="selo">2</span>
+      </button>
+      <button class="icone" id="tema" type="button" aria-label="Alternar entre tema claro e escuro">
+        <svg class="lua" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM2 13h2v-2H2v2zm18 0h2v-2h-2v2zM11 2v2h2V2h-2zm0 18v2h2v-2h-2zM5.64 17.66l1.41 1.41 1.42-1.41-1.42-1.42-1.41 1.42zM16.95 6.34l1.41 1.42 1.42-1.42-1.42-1.41-1.41 1.41zM5.64 6.34 7.05 7.76 8.47 6.34 7.05 4.93 5.64 6.34zM16.95 17.66l1.41 1.41 1.42-1.41-1.42-1.42-1.41 1.42z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="fundo" id="fundo"></div>
+
+<section class="painel" id="painel" role="dialog" aria-modal="true" aria-labelledby="painelTitulo" aria-hidden="true">
+  <div class="painel-topo">
+    <h2 class="rv" id="painelTitulo">Notificações</h2>
+    <button class="fechar" id="fechar" type="button" aria-label="Fechar notificações">×</button>
+  </div>
+  <div class="notif rv" style="--nc:var(--alert)">
+    <span class="ni"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><path d="M12 16.5h.01"/></svg></span>
+    <div class="nb"><h3>Cadastro no Sistema</h3>
+    <p>Se ainda não enviou seu e-mail para cadastro, envie pelo WhatsApp.</p>
+    <a class="nl" href="https://wa.me/5533999366562" target="_blank" rel="noopener noreferrer">Solicitar Cadastro <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg></a></div>
+  </div>
+  <div class="notif rv" style="--nc:var(--meet)">
+    <span class="ni"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="2.5"/><path d="m15 10.5 6-3.5v10l-6-3.5"/></svg></span>
+    <div class="nb"><h3>Reunião de Apresentação</h3>
+    <p>Não pôde assistir? A gravação está disponível.</p>
+    <a class="nl" href="https://drive.google.com/file/d/1RdHzCs6K4zsNsLITF26L2cIMiLNkIWiE/view?usp=sharing" target="_blank" rel="noopener noreferrer">Assistir Reunião <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg></a></div>
+  </div>
+</section>
+
+<section class="modal" id="modalReg" role="dialog" aria-modal="true" aria-labelledby="modalRegTitulo" aria-hidden="true">
+  <div class="painel-topo">
+    <h2 class="rv" id="modalRegTitulo">Escolha a Sua Regional</h2>
+    <button class="fechar" id="fecharReg" type="button" aria-label="Fechar">×</button>
+  </div>
+  <div class="linha rv"><span class="nome">Regional Governador Valadares</span><a class="btn sheets mini" href="https://drive.google.com/drive/folders/106674QTYo6JLLsMTDfcTxhDLvAJrBK2N?usp=drive_link" target="_blank" rel="noopener noreferrer">Modificar<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg></a></div>
+  <div class="linha rv"><span class="nome">Regional Ipatinga</span><a class="btn sheets mini" href="https://drive.google.com/drive/folders/1P-SZzQMZP1WKxEqgDD93OcUgRLy0Jpx-?usp=drive_link" target="_blank" rel="noopener noreferrer">Modificar<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg></a></div>
+  <div class="linha rv"><span class="nome">Regional Manhuaçu</span><a class="btn sheets mini" href="https://drive.google.com/drive/folders/13sG4h3o42qijC3Nnht8YRcMqA7_O4VMH?usp=drive_link" target="_blank" rel="noopener noreferrer">Modificar<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg></a></div>
+  <div class="linha rv"><span class="nome">Regional Teófilo Otoni</span><a class="btn sheets mini" href="https://drive.google.com/drive/folders/16aFoopCn2x4iwhAjrSlEiLF9eXRQ0ntS?usp=drive_link" target="_blank" rel="noopener noreferrer">Modificar<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg></a></div>
+</section>
+
+<section class="modal" id="modalMod" role="dialog" aria-modal="true" aria-labelledby="modalModTitulo" aria-hidden="true">
+  <div class="painel-topo">
+    <h2 class="rv" id="modalModTitulo">Escolha o Modelo</h2>
+    <button class="fechar" id="fecharMod" type="button" aria-label="Fechar">×</button>
+  </div>
+  <div class="linha rv"><span class="nome">Modelo Ensaio Local</span><a class="btn pdf mini" href="https://drive.google.com/file/d/1rhs1fGqMESKRro8ENnVzZ6E4EgQ3PQCt/view?usp=drive_link" target="_blank" rel="noopener noreferrer">Baixar<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg></a></div>
+  <div class="linha rv"><span class="nome">Modelo Ensaio Regional</span><a class="btn pdf mini" href="https://drive.google.com/file/d/1HOylyu47VGXzySL8x1DqlPEDsmc4s25d/view?usp=drive_link" target="_blank" rel="noopener noreferrer">Baixar<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg></a></div>
+</section>
+
+<main class="wrap" id="inicio">
+
+<div class="hero">
+  <h1 class="rv">Sistema Estatístico de Músicos em Ensaios Regionais</h1>
+  <p class="lead-text rv">Toque em um dos botões abaixo para começar.</p>
+</div>
+
+<section class="secao rvb" style="--ac:var(--forms)">
+  <div class="badge"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4h6v3H9z"/><path d="M9 12h6M9 16h4"/></svg></div>
+  <h2 class="rv">Contagem dos Músicos</h2>
+  <p class="rv">Use durante ou logo após o ensaio para registrar a quantidade de músicos e organistas. O envio alimenta automaticamente o banco de dados do sistema.</p>
+  <a class="btn forms" href="https://docs.google.com/forms/d/e/1FAIpQLSfGJDx6965iQHtR3S3yZSwNkE7oN-fcAG0x_kMmkHW68YWEFQ/viewform" target="_blank" rel="noopener noreferrer"><span class="txt"><span class="lbl">Registrar Ensaio</span></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg></a>
+</section>
+<section class="secao rvb" style="--ac:var(--drive)">
+  <div class="badge"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></div>
+  <h2 class="rv">Relatórios de Ensaios</h2>
+  <p class="rv">Pasta oficial com os relatórios finais gerados automaticamente após o preenchimento do formulário, prontos para consulta, compartilhamento ou impressão.</p>
+  <a class="btn drive" href="https://drive.google.com/drive/folders/132fJOW6VXyes-_cjwwuOWBx_PEZsZZyV?usp=sharing" target="_blank" rel="noopener noreferrer"><span class="txt"><span class="lbl">Visualizar Relatórios</span></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg></a>
+</section>
+<section class="secao rvb" style="--ac:var(--pdf)">
+  <div class="badge"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></div>
+  <h2 class="rv">Folha Modelo de Contagem Manual</h2>
+  <p class="rv">PDF para impressão prévia. Use para anotar a contagem manualmente caso a congregação esteja sem internet no ensaio (depois, digite no formulário).</p>
+  <button class="btn pdf" id="abrirMod" type="button" aria-haspopup="dialog" aria-controls="modalMod"><span class="lbl">Baixar Modelo</span></button>
+</section>
+<section class="secao rvb" style="--ac:var(--sheets)">
+  <div class="badge"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></div>
+  <h2 class="rv">Modificar Relatório</h2>
+  <p class="rv">Se algum dado foi lançado incorretamente, escolha a sua Regional para ajustar direto no arquivo.</p>
+  <button class="btn sheets" id="abrirReg" type="button" aria-haspopup="dialog" aria-controls="modalReg"><span class="lbl">Modificar Relatório</span></button>
+</section>
+<section class="secao rvb" style="--ac:var(--title)">
+  <div class="badge"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.6a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8"/><path d="M12 17h.01"/></svg></div>
+  <h2 class="rv">Precisa de Ajuda?</h2>
+  <p class="rv">Ficou com alguma dúvida sobre o funcionamento do sistema? Acesse a nossa central de suporte.</p>
+  <a class="btn help" href="#suporte"><span class="lbl">Abrir Central de Suporte</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg></a>
+</section>
+
+<footer>“Tudo quanto tem fôlego louve ao Senhor. Louvai ao Senhor.” – Salmo 150:6</footer>
+</main>
+
+<main class="wrap" id="suporte" hidden>
+<a class="voltar" href="#inicio"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20z"/></svg>Voltar ao Início</a>
+<div class="sup-topo">
+    <h1 class="rv">Central de Suporte</h1>
+</div>
+<div class="faq rvb" style="--ac:#d93025">
+<button class="q" type="button" aria-expanded="false" aria-controls="r1">
+<span class="qi"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/></svg></span>
+<span class="qt"><strong>Como Ver o Relatório do Ensaio que Acabei de Preencher?</strong><small>Por e-mail ou pelo link do formulário</small></span>
+<span class="qv"><span class="vt">Ver Resposta</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg></span>
+</button>
+<div class="resp" id="r1" hidden><h4>Opção 1: Pelo Seu E-mail (Mais Rápido)</h4><ol class="passos"><li><div class="pt"><strong>Aguarde</strong><p>Espere cerca de <b>30 a 40 segundos</b> depois de enviar o formulário.</p></div></li><li><div class="pt"><strong>Abra o Gmail</strong><p>Abra o aplicativo <b>Gmail</b> (ou a sua caixa de e-mail Gmail).</p></div></li><li><div class="pt"><strong>Procure o E-mail</strong><p>Na Caixa de Entrada, procure um e-mail com o título <b>“Relatório do Ensaio Regional…”</b></p></div></li><li><div class="pt"><strong>Abra os Anexos</strong><p>Dentro dele estão os <b>dois relatórios em PDF</b> (Completo e Resumido), prontos para visualizar ou imprimir.</p></div></li></ol><h4>Opção 2: Pelo Link no Final do Formulário</h4><ol class="passos"><li><div class="pt"><strong>Clique no Link</strong><p>Assim que enviar o formulário, clique no <b>link</b> da tela de confirmação e aguarde cerca de <b>40 segundos</b> para o sistema gerar os arquivos.</p></div></li><li><div class="pt"><strong>Siga as Pastas</strong><p>Toque na pasta da <b>sua Regional</b> → escolha <b>Completo</b> ou <b>Resumido</b> → abra a pasta do <b>ano</b> do ensaio (exemplo: 2026) → toque no arquivo para abrir ou baixar.</p></div></li></ol></div>
+</div>
+<div class="faq rvb" style="--ac:#1a73e8">
+<button class="q" type="button" aria-expanded="false" aria-controls="r2">
+<span class="qi"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v12"/><path d="m7.5 11 4.5 4.5 4.5-4.5"/><path d="M4.5 20h15"/></svg></span>
+<span class="qt"><strong>Baixar, Imprimir ou Compartilhar o PDF</strong><small>Pelo menu de três pontinhos do arquivo</small></span>
+<span class="qv"><span class="vt">Ver Resposta</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg></span>
+</button>
+<div class="resp" id="r2" hidden><ol class="passos"><li><div class="pt"><strong>Abra o Menu</strong><p>Com o relatório aberto, toque nos <b>três pontinhos</b> no canto superior direito.</p></div></li><li><div class="pt"><strong>Escolha o Que Fazer</strong><p><b>Compartilhar / Enviar cópia:</b> manda o arquivo pelo WhatsApp ou e-mail.<br><b>Baixar:</b> salva o PDF na memória do celular.<br><b>Imprimir:</b> envia direto para uma impressora.</p></div></li></ol></div>
+</div>
+<div class="faq rvb" style="--ac:#188038">
+<button class="q" type="button" aria-expanded="false" aria-controls="r3">
+<span class="qi"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.5h7.5A2.5 2.5 0 0 1 21 10v7.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></svg></span>
+<span class="qt"><strong>Como Ver o Relatório de Outros Ensaios?</strong><small>Navegue pelas pastas do sistema</small></span>
+<span class="qv"><span class="vt">Ver Resposta</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg></span>
+</button>
+<div class="resp" id="r3" hidden><ol class="passos"><li><div class="pt"><strong>Abra os Relatórios</strong><p>Na página inicial, toque no botão azul <b>“Visualizar Relatórios”</b>.</p></div></li><li><div class="pt"><strong>Veja as Pastas</strong><p>Uma tela com as pastas organizadas será aberta.</p></div></li><li><div class="pt"><strong>Siga Esta Ordem</strong><p>1. Escolha a pasta da <b>Regional</b><br>2. Escolha o tipo (<b>Completo</b> ou <b>Resumido</b>)<br>3. Escolha a pasta do <b>ano</b><br>4. Toque no arquivo do ensaio para abrir.</p></div></li></ol></div>
+</div>
+
+<div class="card ajuda rvb">
+  <h2>Sua Dúvida Não Foi Respondida?</h2>
+  <p>Fale diretamente comigo pelo WhatsApp.</p>
+  <a class="btn whats pequeno" href="https://wa.me/5533999366562" target="_blank" rel="noopener noreferrer"><span class="lbl">Chamar no WhatsApp</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg></a>
+</div>
+<footer>“Tudo quanto tem fôlego louve ao Senhor. Louvai ao Senhor.” – Salmo 150:6</footer>
+</main>
+
+<script>
+(function () {
+  var raiz = document.documentElement;
+  var sino = document.getElementById("sino"), painel = document.getElementById("painel");
+  var fundo = document.getElementById("fundo"), toasts = document.getElementById("toasts");
+
+  // Tema
+  document.getElementById("tema").addEventListener("click", function () {
+    var novo = raiz.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    raiz.setAttribute("data-theme", novo);
+    try { localStorage.setItem("tema", novo); } catch (e) {}
+  });
+
+  // Painel de notificações e card das regionais
+  var modal = document.getElementById("modalReg"), modalMod = document.getElementById("modalMod"), ultimo = null;
+  function fecharTudo() {
+    [painel, modal, modalMod].forEach(function (el) { el.classList.remove("on"); el.setAttribute("aria-hidden", "true"); });
+    fundo.classList.remove("on");
+    if (ultimo) { ultimo.focus(); ultimo = null; }
+  }
+  function abrirEl(el, origem, foco) {
+    ultimo = origem; el.classList.add("on"); el.setAttribute("aria-hidden", "false");
+    fundo.classList.add("on"); mostrar(el); document.getElementById(foco).focus();
+  }
+  function abrir() {
+    sino.classList.remove("novo");
+    sino.setAttribute("aria-label", "Abrir notificações");
+    toasts.innerHTML = "";
+    abrirEl(painel, sino, "fechar");
+  }
+  sino.addEventListener("click", abrir);
+  document.getElementById("abrirReg").addEventListener("click", function (e) { abrirEl(modal, e.currentTarget, "fecharReg"); });
+  document.getElementById("abrirMod").addEventListener("click", function (e) { abrirEl(modalMod, e.currentTarget, "fecharMod"); });
+  document.getElementById("fecharMod").addEventListener("click", fecharTudo);
+  fundo.addEventListener("click", fecharTudo);
+  document.getElementById("fechar").addEventListener("click", fecharTudo);
+  document.getElementById("fecharReg").addEventListener("click", fecharTudo);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") fecharTudo(); });
+
+  // Aparecer rolando para baixo
+  var io = "IntersectionObserver" in window ? new IntersectionObserver(function (entries) {
+    entries.filter(function (e) { return e.isIntersecting; })
+      .sort(function (a, b) { return a.boundingClientRect.top - b.boundingClientRect.top; })
+      .forEach(function (e, i) {
+        e.target.style.transitionDelay = (i * 0.16) + "s";
+        e.target.classList.add("vis");
+        io.unobserve(e.target);
+      });
+  }, { threshold: 0, rootMargin: "0px 0px -6% 0px" }) : null;
+  function revelar(raiz) {
+    raiz.querySelectorAll(".rv,.rvb").forEach(function (el) {
+      el.classList.remove("vis"); el.style.transitionDelay = "0s";
+      if (io) io.observe(el); else el.classList.add("vis");
+    });
+  }
+  function mostrar(el) {
+    var xs = el.querySelectorAll(".rv,.rvb");
+    xs.forEach(function (x) { x.classList.remove("vis"); x.style.transitionDelay = "0s"; });
+    void el.offsetWidth;
+    xs.forEach(function (x, i) { x.style.transitionDelay = (0.15 + i * 0.16) + "s"; x.classList.add("vis"); });
+  }
+
+  // Navegação entre início e suporte (sem sair desta página)
+  var inicio = document.getElementById("inicio"), suporte = document.getElementById("suporte");
+  function rota() {
+    var sup = location.hash === "#suporte";
+    inicio.hidden = sup; suporte.hidden = !sup;
+    toasts.innerHTML = "";
+    document.title = sup ? "Suporte – SEMER RMGV" : "SEMER RMGV – Censo Musical";
+    window.scrollTo(0, 0); setTimeout(function () { window.scrollTo(0, 0); }, 0);
+    revelar(sup ? suporte : inicio);
+  }
+  window.addEventListener("hashchange", rota);
+  rota();
+  window.addEventListener("load", function () { window.scrollTo(0, 0); });
+
+  // Perguntas do suporte
+  suporte.addEventListener("click", function (e) {
+    var q = e.target.closest(".q"); if (!q) return;
+    var abrir = q.getAttribute("aria-expanded") !== "true";
+    q.setAttribute("aria-expanded", abrir ? "true" : "false");
+    document.getElementById(q.getAttribute("aria-controls")).hidden = !abrir;
+    q.querySelector(".vt").textContent = abrir ? "Ocultar" : "Ver Resposta";
+  });
+  // Se a miniatura do Drive falhar, tenta outro formato de link
+  suporte.querySelectorAll("img[data-id]").forEach(function (im) {
+    im.addEventListener("error", function () {
+      if (im.dataset.t) return; im.dataset.t = 1;
+      im.src = "https://lh3.googleusercontent.com/d/" + im.dataset.id;
+    });
+  });
+
+})();
+</script>
+</body>
+</html>
